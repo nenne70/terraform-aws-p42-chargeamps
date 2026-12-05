@@ -5,7 +5,7 @@ Infrastructure for the multitenant Charge Amps piece (`lambda-cs-p42-chargeamps`
 ## What it deploys
 
 - Lambdas: `ChargeAmpsMgmt`, `ChargeAmpsDispatcher`, `ChargeAmpsPollWorker`, `ChargeAmpsHistoryWorker`
-  (the last three from one `ChargeAmpsWorker` package), `ChargeAmpsEventHandler`, `ChargeAmpsApi`.
+  (the last three from one `ChargeAmp42Worker` package), `ChargeAmpsEventHandler`, `ChargeAmpsApi`.
 - EventBridge Scheduler (dispatcher) and a PAL bus rule (`PlaceOfUseCreated`).
 - SQS queues `ChargeAmpsPoll` and `ChargeAmpsHistory`, each with a dead-letter queue.
 - DynamoDB `ChargeAmps` (data) and `ChargeAmpsAccounts` (logins, KMS-encrypted tokens).
@@ -16,8 +16,8 @@ Infrastructure for the multitenant Charge Amps piece (`lambda-cs-p42-chargeamps`
 
 ## Before applying
 
-The build pipeline (`terraform-github-p42_build`) must have uploaded version v1.0.0 of `ChargeAmpsMgmt`,
-`ChargeAmpsWorker`, `ChargeAmpsEventHandler` and `ChargeAmpsApi` to the artifact bucket.
+The build pipeline (`terraform-github-p42_build`) must have uploaded version v1.0.0 of `ChargeAmp42Mgmt`,
+`ChargeAmp42Worker`, `ChargeAmp42EventHandler` and `ChargeAmp42Api` to the artifact bucket.
 
 ## After the first apply
 

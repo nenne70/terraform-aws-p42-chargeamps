@@ -26,7 +26,7 @@ resource "aws_scheduler_schedule" "chargeamps_poll" {
 
 #
 # ChargeAmpsEventHandler — EventBridge rule on the PAL bus. It reacts to one event (see
-# ChargeAmpsEventHandler/Readme.md in lambda-cs-p42-chargeamps): PlaceOfUseCreated, which, when the event's
+# ChargeAmp42EventHandler/Readme.md in lambda-cs-p42-chargeamps): PlaceOfUseCreated, which, when the event's
 # Attributes have a chargepointId, sets the place of use on that charge point. Both the plain detail-type and the one
 # with the "Event" suffix of the P42PAL event class are matched, because the handler accepts either; events from this
 # piece itself are left out.

@@ -963,7 +963,7 @@ components:
           maximum: 64
     PutCredentialsRequest:
       type: object
-      description: Mirrors ChargeAmpsMgmt.Dtos.PutCredentialsRequest.
+      description: Mirrors ChargeAmp42Mgmt.Dtos.PutCredentialsRequest.
       properties:
         email:
           type: string
@@ -979,7 +979,7 @@ components:
       - password
     PutTokensRequest:
       type: object
-      description: Mirrors ChargeAmpsMgmt.Dtos.PutTokensRequest.
+      description: Mirrors ChargeAmp42Mgmt.Dtos.PutTokensRequest.
       properties:
         token:
           type: string
@@ -994,7 +994,7 @@ components:
       - refreshToken
     SecretStoredResponse:
       type: object
-      description: Mirrors ChargeAmpsMgmt.Dtos.SecretStoredResponse. Never contains a secret value.
+      description: Mirrors ChargeAmp42Mgmt.Dtos.SecretStoredResponse. Never contains a secret value.
       properties:
         locationId:
           type: string
@@ -1006,7 +1006,7 @@ components:
       - stored
     ManagementConfigResponse:
       type: object
-      description: Mirrors ChargeAmpsMgmt.Dtos.ManagementConfigResponse. Never contains a secret value.
+      description: Mirrors ChargeAmp42Mgmt.Dtos.ManagementConfigResponse. Never contains a secret value.
       properties:
         apiKeyConfigured:
           type: boolean
@@ -1054,7 +1054,7 @@ components:
           maximum: 3650
     Account:
       type: object
-      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsAccount.
+      description: Mirrors ChargeAmp42Shared.Models.ChargeAmpsAccount.
       properties:
         locationId:
           type: string
@@ -1103,7 +1103,7 @@ components:
           nullable: true
     ChargePoint:
       type: object
-      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsChargePointRecord.
+      description: Mirrors ChargeAmp42Shared.Models.ChargeAmpsChargePointRecord.
       properties:
         locationId:
           type: string
@@ -1146,7 +1146,7 @@ components:
       - updatedAt
     Session:
       type: object
-      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsSessionRecord.
+      description: Mirrors ChargeAmp42Shared.Models.ChargeAmpsSessionRecord.
       properties:
         chargePointId:
           type: string

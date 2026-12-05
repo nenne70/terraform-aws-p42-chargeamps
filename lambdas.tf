@@ -1,13 +1,13 @@
-# The three workers are one package (ChargeAmpsWorker) with a handler each.
+# The three workers are one package (ChargeAmp42Worker) with a handler each.
 
 module "chargeamps_mgmt_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsMgmt"
-  artifact_name  = "ChargeAmpsMgmt"
-  lambda_package = "ChargeAmpsMgmt.zip"
+  artifact_name  = "ChargeAmp42Mgmt"
+  lambda_package = "ChargeAmp42Mgmt.zip"
 
-  handler          = "ChargeAmpsMgmt::ChargeAmpsMgmt.ChargeAmpsMgmtFunction::FunctionHandler"
+  handler          = "ChargeAmp42Mgmt::ChargeAmp42Mgmt.ChargeAmpsMgmtFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_mgmt"]
   memory_size      = 512
@@ -25,10 +25,10 @@ module "chargeamps_dispatcher_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsDispatcher"
-  artifact_name  = "ChargeAmpsWorker"
-  lambda_package = "ChargeAmpsWorker.zip"
+  artifact_name  = "ChargeAmp42Worker"
+  lambda_package = "ChargeAmp42Worker.zip"
 
-  handler          = "ChargeAmpsWorker::ChargeAmpsWorker.DispatcherFunction::FunctionHandler"
+  handler          = "ChargeAmp42Worker::ChargeAmp42Worker.DispatcherFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_worker"]
   memory_size      = 512
@@ -45,10 +45,10 @@ module "chargeamps_poll_worker_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsPollWorker"
-  artifact_name  = "ChargeAmpsWorker"
-  lambda_package = "ChargeAmpsWorker.zip"
+  artifact_name  = "ChargeAmp42Worker"
+  lambda_package = "ChargeAmp42Worker.zip"
 
-  handler          = "ChargeAmpsWorker::ChargeAmpsWorker.PollWorkerFunction::FunctionHandler"
+  handler          = "ChargeAmp42Worker::ChargeAmp42Worker.PollWorkerFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_worker"]
   memory_size      = 512
@@ -68,10 +68,10 @@ module "chargeamps_history_worker_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsHistoryWorker"
-  artifact_name  = "ChargeAmpsWorker"
-  lambda_package = "ChargeAmpsWorker.zip"
+  artifact_name  = "ChargeAmp42Worker"
+  lambda_package = "ChargeAmp42Worker.zip"
 
-  handler          = "ChargeAmpsWorker::ChargeAmpsWorker.HistoryWorkerFunction::FunctionHandler"
+  handler          = "ChargeAmp42Worker::ChargeAmp42Worker.HistoryWorkerFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_worker"]
   memory_size      = 512
@@ -88,10 +88,10 @@ module "chargeamps_event_handler_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsEventHandler"
-  artifact_name  = "ChargeAmpsEventHandler"
-  lambda_package = "ChargeAmpsEventHandler.zip"
+  artifact_name  = "ChargeAmp42EventHandler"
+  lambda_package = "ChargeAmp42EventHandler.zip"
 
-  handler          = "ChargeAmpsEventHandler::ChargeAmpsEventHandler.ChargeAmpsEventHandlerFunction::FunctionHandler"
+  handler          = "ChargeAmp42EventHandler::ChargeAmp42EventHandler.ChargeAmpsEventHandlerFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_event_handler"]
   memory_size      = 512
@@ -108,10 +108,10 @@ module "chargeamps_api_lambda" {
   source = "github.com/piece42/terraform-aws-p42_lambda?ref=v1.2.7"
 
   function_name  = "ChargeAmpsApi"
-  artifact_name  = "ChargeAmpsApi"
-  lambda_package = "ChargeAmpsApi.zip"
+  artifact_name  = "ChargeAmp42Api"
+  lambda_package = "ChargeAmp42Api.zip"
 
-  handler          = "ChargeAmpsApi::ChargeAmpsApi.ChargeAmpsApiFunction::FunctionHandler"
+  handler          = "ChargeAmp42Api::ChargeAmp42Api.ChargeAmpsApiFunction::FunctionHandler"
   lambda_bucket_id = var.artifact_bucket
   lambda_version   = local.lambda_versions["chargeamps_api"]
   memory_size      = 384

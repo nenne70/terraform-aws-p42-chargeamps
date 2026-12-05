@@ -1,4 +1,4 @@
-# "ChargeAmps" table — matches ChargeAmpsShared.Clients.ChargeAmpsDdbTable.DefaultTableName in
+# "ChargeAmps" table — matches ChargeAmp42Shared.Clients.ChargeAmpsDdbTable.DefaultTableName in
 # lambda-cs-p42-chargeamps. Partition key "id" (e.g. "CP#<charge point id>" or the location id itself, e.g. "loc_…"),
 # sort key "profile" (e.g. "SESSION#<start>#<id>", "METER#<ts>#<connector>", "STATUS#<ts>#<connector>").
 # See ChargeAmpsDynamoMapper for the full key layout. Charge point registry and latest-state items have
