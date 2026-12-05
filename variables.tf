@@ -93,8 +93,8 @@ variable "chargeamps_synthetic_metrics_interval_minutes" {
   default     = 15
 
   validation {
-    condition     = var.chargeamps_synthetic_metrics_interval_minutes >= 1 && floor(var.chargeamps_synthetic_metrics_interval_minutes) == var.chargeamps_synthetic_metrics_interval_minutes
-    error_message = "chargeamps_synthetic_metrics_interval_minutes must be a whole number of minutes, at least 1."
+    condition     = var.chargeamps_synthetic_metrics_interval_minutes >= 1 && var.chargeamps_synthetic_metrics_interval_minutes <= 60 && floor(var.chargeamps_synthetic_metrics_interval_minutes) == var.chargeamps_synthetic_metrics_interval_minutes
+    error_message = "chargeamps_synthetic_metrics_interval_minutes must be a whole number of minutes from 1 to 60."
   }
 }
 
@@ -104,8 +104,8 @@ variable "chargeamps_synthetic_night_charging_power_kw" {
   default     = 7
 
   validation {
-    condition     = var.chargeamps_synthetic_night_charging_power_kw > 0 && var.chargeamps_synthetic_night_charging_power_kw <= 1000
-    error_message = "chargeamps_synthetic_night_charging_power_kw must be more than 0 and at most 1000 (kW)."
+    condition     = var.chargeamps_synthetic_night_charging_power_kw > 0 && var.chargeamps_synthetic_night_charging_power_kw <= 25
+    error_message = "chargeamps_synthetic_night_charging_power_kw must be more than 0 and at most 25 (kW)."
   }
 }
 

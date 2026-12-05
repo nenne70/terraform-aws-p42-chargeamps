@@ -694,6 +694,9 @@ paths:
         order, except the latest state per connector); chargePointId in the response is then null unless the place of
         use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
         response is the place of use of the charge point (null when none is set) or the requested place of use.
+        The location in the response is that of the charge point. For a place of use it is that of its first charge point
+        (by charge point id): all charge points of a place of use are assumed to be at the same location.
+        An unknown id is not an error: the answer is 200 with empty lists.
       operationId: getChargePointStatus
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -729,6 +732,9 @@ paths:
         order, except the latest state per connector); chargePointId in the response is then null unless the place of
         use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
         response is the place of use of the charge point (null when none is set) or the requested place of use.
+        The location in the response is that of the charge point. For a place of use it is that of its first charge point
+        (by charge point id): all charge points of a place of use are assumed to be at the same location.
+        An unknown id is not an error: the answer is 200 with empty lists.
       operationId: getChargePointSessions
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -767,6 +773,9 @@ paths:
         order, except the latest state per connector); chargePointId in the response is then null unless the place of
         use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
         response is the place of use of the charge point (null when none is set) or the requested place of use.
+        The location in the response is that of the charge point. For a place of use it is that of its first charge point
+        (by charge point id): all charge points of a place of use are assumed to be at the same location.
+        An unknown id is not an error: the answer is 200 with empty lists.
       operationId: getChargePointMetrics
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -805,6 +814,9 @@ paths:
         order, except the latest state per connector); chargePointId in the response is then null unless the place of
         use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
         response is the place of use of the charge point (null when none is set) or the requested place of use.
+        The location in the response is that of the charge point. For a place of use it is that of its first charge point
+        (by charge point id): all charge points of a place of use are assumed to be at the same location.
+        An unknown id is not an error: the answer is 200 with empty lists.
       operationId: getChargePointStatusChanges
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -874,8 +886,11 @@ components:
       in: path
       description: |
         A Charge Amps charge point id (e.g. 2602095338M) or a place of use id (starts with pou_, e.g. pou_8f3a...).
+        A charge point id stands for that one charge point, returned with its location and its place of use (if set).
         A place of use stands for all its charge points: they are looked up through the PlaceOfUseIndex global
-        secondary index and their data is combined.
+        secondary index and their data is combined. The location is that of the first charge point by id, and
+        chargePointId in the response is null unless the place of use has exactly one charge point.
+        An unknown id, or a place of use without charge points, gives 200 with empty lists.
       required: true
       schema:
         type: string
@@ -900,6 +915,10 @@ components:
         and ends by 08:00, Europe/Stockholm time) is assumed to charge at max(average power, the night power, SSM
         parameter /pal/chargeamps/synthetic-night-charging-power-kw, default 7 kW) until its energy is delivered, and
         then idle until the cable is disconnected: no readings after the last one. Default false.
+        The synthetic readings are made when the request is answered and are never stored. Running sessions and
+        sessions without energy give none. For a place of use, each charge point has its own cut-over to stored
+        readings. Both settings can be changed in the Control Panel: the interval is 1 to 60 minutes, the night power
+        above 0 and at most 25 kW. A missing or invalid value gives the default.
       required: false
       schema:
         type: boolean
@@ -915,6 +934,9 @@ components:
         max(average power, the night power, default 7 kW); the other sessions charge until they end) and Available when it
         is disconnected (session end). A session without energy is Occupied from connect
         to disconnect. Default false.
+        The synthetic changes are made when the request is answered and are never stored. Running sessions give none.
+        For a place of use, each charge point has its own cut-over to stored changes. The night power can be changed in
+        the Control Panel: above 0 and at most 25 kW, and a missing or invalid value gives 7.
       required: false
       schema:
         type: boolean

@@ -119,6 +119,7 @@ module "chargeamps_api_lambda" {
   architectures    = ["x86_64"]
   environment_variables = {
     "POWERTOOLS_LOG_LEVEL" = "Information"
+    "EVENTBUS_NAME"        = var.eventbus
   }
   tags = merge(local.tags, { Description = "Charge Amps read API." })
 }

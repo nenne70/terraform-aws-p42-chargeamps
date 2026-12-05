@@ -133,6 +133,7 @@ class PALChargeAmpsPlugin extends ControlPanelPlugin {
                 type:        'string',
                 inputType:   'number',
                 inputMin:    1,
+                inputMax:    60,
             },
             {
                 name:        '/pal/chargeamps/synthetic-night-charging-power-kw',
@@ -142,6 +143,7 @@ class PALChargeAmpsPlugin extends ControlPanelPlugin {
                 type:        'string',
                 inputType:   'number',
                 inputMin:    1,
+                inputMax:    25,
             },
         ];
     }

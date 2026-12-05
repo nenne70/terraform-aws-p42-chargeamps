@@ -104,7 +104,7 @@ locals {
     poll_worker    = ["data_write", "accounts_use", "config_read", "kms", "events_put", "history_send", "poll_consume"]
     history_worker = ["data_write", "accounts_use", "config_read", "kms", "history_consume"]
     event_handler  = ["data_write", "events_put"]
-    api            = ["data_read", "synthetic_read"]
+    api            = ["data_read", "synthetic_read", "events_put"]
   }
 
   # The dispatcher only sends to the poll queue.
