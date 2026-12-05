@@ -1,0 +1,8 @@
+examples/.terraform
+examples/.terraform.lock.hcl
+examples/terraform.tfstate.backup
+examples/terraform.tfstate
+examples/main.tfplan
+.terraform/
+.terraform.lock.hcl
+.terraform-artifacts/

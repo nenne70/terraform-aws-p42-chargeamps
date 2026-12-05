@@ -1,0 +1,1358 @@
+openapi: 3.0.1
+info:
+  title: Charge Amps API
+  description: |
+    API for the Charge Amps puzzle piece: management endpoints for the Charge Amps External API
+    integration, and read endpoints for the stored charge points, charging sessions, meter readings
+    and status changes. See README.md in lambda-cs-p42-chargeamps. All times are UTC. The
+    Charge Amps callbacks (web hooks) are deliberately not used, see that README.
+  termsOfService: http://swagger.io/terms/
+  version: 1.0.0
+externalDocs:
+  description: Charge Amps External REST API v5
+  url: https://eapi.charge.space/swagger
+servers:
+- url: "${api_url}"
+tags:
+- name: management
+  description: |
+    Endpoints for configuring/inspecting the Charge Amps integration (ChargeAmpsMgmt).
+    Requires IAM authentication
+- name: locations
+  description: |
+    Endpoints for reading the stored Charge Amps locations, from the ChargeAmps DynamoDB table (ChargeAmpsApi).
+    Requires IAM authentication
+- name: chargepoints
+  description: |
+    Endpoints for reading the stored Charge Amps data from the ChargeAmps DynamoDB table (ChargeAmpsApi).
+    Requires IAM authentication
+paths:
+  /management/config:
+    get:
+      tags:
+      - management
+      summary: Get Charge Amps integration config status
+      description: |
+        Confirms the SSM parameters (including the API key) are readable and lists the registered locations, without returning any secret value.
+      operationId: getManagementConfig
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getManagementConfig_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      responses:
+        200:
+          description: Config status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagementConfigResponse'
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden
+        500:
+          description: Internal server error
+        503:
+          description: Config unavailable — an SSM parameter (e.g. the API key) could not be read or is invalid
+  /management/accounts:
+    get:
+      tags:
+      - management
+      summary: List the logins
+      description: One page of logins with their settings and poll state, without secrets.
+      operationId: listAccounts
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listAccounts_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+      - name: nexttoken
+        in: query
+        description: nextToken of the previous page
+        required: false
+        schema:
+          type: string
+      responses:
+        200:
+          description: A page of logins
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPage'
+        400:
+          description: Invalid limit or nexttoken
+  /management/locations/{locationid}:
+    get:
+      tags:
+      - management
+      summary: Get one login
+      description: Settings and poll state, without secrets.
+      operationId: getAccount
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getAccount_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        200:
+          description: The login
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        400:
+          description: Invalid locationid
+        404:
+          description: No such login
+    delete:
+      tags:
+      - management
+      summary: Remove a login
+      description: Removes its credentials, tokens and polling. Collected data expires by its retention.
+      operationId: deleteAccount
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${deleteAccount_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        204:
+          description: Removed
+        400:
+          description: Invalid locationid
+        404:
+          description: No such login
+  /management/locations/{locationid}/settings:
+    put:
+      tags:
+      - management
+      summary: Change a login's settings
+      description: Members left out are not changed. A new retention applies to data written afterwards. historyDays cannot exceed retentionDays.
+      operationId: putAccountSettings
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${putAccountSettings_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountSettings'
+      responses:
+        200:
+          description: The login with its new settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        400:
+          description: Invalid locationid or settings
+        404:
+          description: No such login
+  /management/locations/{locationid}/credentials:
+    put:
+      tags:
+      - management
+      summary: Set a location's Charge Amps login (email + password)
+      description: |
+        Stores the email and password of the Charge Amps account that owns the location's chargers. Used to log in when there are no tokens or they cannot be refreshed. Adding the first secret for a location makes the scheduled poll include it.
+        Stored as a KMS-encrypted SecureString parameter, never returned or logged. Tokens of earlier credentials are dropped.
+      operationId: putLocationCredentials
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${putLocationCredentials_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutCredentialsRequest'
+      responses:
+        200:
+          description: Stored (the response only names what was stored)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretStoredResponse'
+        400:
+          description: Invalid locationid or body
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden
+        500:
+          description: Internal server error
+  /management/locations/{locationid}/tokens:
+    put:
+      tags:
+      - management
+      summary: Set a location's Charge Amps token and refresh token
+      description: |
+        Stores a Charge Amps token and refresh token for the location, replacing any stored ones. The Lambda refreshes them itself when Charge Amps rejects the token.
+        The values are encrypted with KMS before they are stored and are never returned or logged.
+      operationId: putLocationTokens
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${putLocationTokens_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutTokensRequest'
+      responses:
+        200:
+          description: Stored (the response only names what was stored)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretStoredResponse'
+        400:
+          description: Invalid locationid or body
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden
+        500:
+          description: Internal server error
+  /management/locations/{locationid}/chargepoints:
+    patch:
+      tags:
+      - management
+      summary: Refresh a location's charge points from Charge Amps
+      description: |
+        Reads the charge points owned by the location's Charge Amps account (GET chargepoints/owned),
+        stores them, and returns them. The scheduled poll does the same for every location.
+      operationId: patchLocationChargePoints
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${patchLocationChargePoints_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        200:
+          description: The location's charge points as stored
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChargePoint'
+        400:
+          description: Invalid locationid
+        404:
+          description: No credentials or tokens are stored for the location
+        500:
+          description: Internal server error
+  /management/locations/{locationid}/organisations:
+    get:
+      tags:
+      - management
+      summary: Organisations of the login
+      operationId: listOrganisations
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listOrganisations_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        200:
+          description: Organisations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Organisation'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+  /management/locations/{locationid}/organisations/{organisationid}/chargepoints:
+    get:
+      tags:
+      - management
+      summary: The organisation's charge points
+      operationId: listOrganisationChargePoints
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listOrganisationChargePoints_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      - name: organisationid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        200:
+          description: Charge points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganisationChargePoint'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+  /management/locations/{locationid}/organisations/{organisationid}/rfids:
+    get:
+      tags:
+      - management
+      summary: The organisation's RFID tags
+      operationId: listRfids
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listRfids_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      - name: organisationid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rfidformat
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [Hex, Dec, ReverseDec]
+      - name: rfidlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: rfiddecimalformatlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        200:
+          description: Tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RfidTag'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+    post:
+      tags:
+      - management
+      summary: Create an RFID tag
+      operationId: createRfid
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${createRfid_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      - name: organisationid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rfidformat
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [Hex, Dec, ReverseDec]
+      - name: rfidlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: rfiddecimalformatlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RfidTagCreate'
+      responses:
+        201:
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RfidTag'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+  /management/locations/{locationid}/organisations/{organisationid}/rfids/{rfid}:
+    get:
+      tags:
+      - management
+      summary: One RFID tag
+      operationId: getRfid
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getRfid_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      - name: organisationid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rfid
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,64}$'
+      - name: rfidformat
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [Hex, Dec, ReverseDec]
+      - name: rfidlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: rfiddecimalformatlength
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        200:
+          description: The tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RfidTag'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+  /management/locations/{locationid}/organisations/{organisationid}/rfids/{rfid}/revoke:
+    put:
+      tags:
+      - management
+      summary: Revoke an RFID tag
+      operationId: revokeRfid
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${revokeRfid_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      - name: organisationid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rfid
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,64}$'
+      responses:
+        204:
+          description: Revoked
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
+  /management/chargepoints/{chargepointid}/sessions:
+    patch:
+      tags:
+      - management
+      summary: Fetch and store a whole calendar month of sessions for a charge point
+      description: |
+        Fetches the sessions starting in the calendar month (UTC) from Charge Amps and stores them.
+        The scheduled poll already fetches the whole TTL on its first run, so this is for re-fetching a
+        month (e.g. after correcting the time zone). The charge point must be known
+        (refresh its location's charge points first).
+      operationId: patchChargePointSessions
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${patchChargePointSessions_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/ChargePointId'
+      - name: year
+        in: query
+        description: Calendar year of the month to fetch (2000-2100)
+        required: true
+        schema:
+          type: integer
+          format: int32
+          example: 2026
+      - name: month
+        in: query
+        description: Calendar month to fetch (1-12)
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 12
+          example: 9
+      responses:
+        200:
+          description: The sessions fetched and stored
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
+        400:
+          description: Invalid chargepointid, year or month
+        404:
+          description: Charge point not known for any configured location
+        500:
+          description: Internal server error
+  /locations/{locationid}/chargepoints:
+    get:
+      tags:
+      - locations
+      summary: Get the stored charge points of a location
+      operationId: getLocationChargePoints
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getLocationChargePoints_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        200:
+          description: Charge points (empty if none are stored)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChargePoint'
+        400:
+          description: Invalid locationid
+        500:
+          description: Internal server error
+  /chargepoints/{chargepointid}/status:
+    get:
+      tags:
+      - chargepoints
+      summary: Get the latest known state per connector, as PAL ChargePointData (type State)
+      description: |
+        Connector 0 (the charge point's own Online/Offline status) is left out.
+        The id in the path is a charge point id or a place of use id (starts with pou_). For a place of use, its
+        charge points are found through the PlaceOfUseIndex global secondary index and their data is combined (in time
+        order, except the latest state per connector); chargePointId in the response is then null unless the place of
+        use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
+        response is the place of use of the charge point (null when none is set) or the requested place of use.
+      operationId: getChargePointStatus
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getChargePointStatus_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/ChargePointOrPlaceOfUseId'
+      - $ref: '#/components/parameters/ConnectorIdFilter'
+      responses:
+        200:
+          description: Latest state per connector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargePointData'
+        400:
+          description: Invalid chargepointid (neither a charge point id nor a place of use id) or connectorid
+        500:
+          description: Internal server error
+  /chargepoints/{chargepointid}/sessions:
+    get:
+      tags:
+      - chargepoints
+      summary: Get the finished charging sessions starting in a date range, as PAL ChargePointData (type Session)
+      description: |
+        A session that is still running (no end time yet) is left out.
+        The id in the path is a charge point id or a place of use id (starts with pou_). For a place of use, its
+        charge points are found through the PlaceOfUseIndex global secondary index and their data is combined (in time
+        order, except the latest state per connector); chargePointId in the response is then null unless the place of
+        use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
+        response is the place of use of the charge point (null when none is set) or the requested place of use.
+      operationId: getChargePointSessions
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getChargePointSessions_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/ChargePointOrPlaceOfUseId'
+      - $ref: '#/components/parameters/OptionalStartDate'
+      - $ref: '#/components/parameters/OptionalEndDate'
+      - $ref: '#/components/parameters/ConnectorIdFilter'
+      responses:
+        200:
+          description: Finished sessions, chronological (no range limit)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargePointData'
+        400:
+          description: Invalid chargepointid (neither a charge point id nor a place of use id), connectorid or date range
+        500:
+          description: Internal server error
+  /chargepoints/{chargepointid}/metrics:
+    get:
+      tags:
+      - chargepoints
+      summary: Get the stored metrics (meter readings) in a date range, as PAL ChargePointMeterData
+      description: |
+        Only readings with power above 0. Both dates are optional; a date left out leaves that end of the range
+        open (no range limit), so without dates everything stored is returned. A Lambda response is limited to 6 MB.
+        The id in the path is a charge point id or a place of use id (starts with pou_). For a place of use, its
+        charge points are found through the PlaceOfUseIndex global secondary index and their data is combined (in time
+        order, except the latest state per connector); chargePointId in the response is then null unless the place of
+        use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
+        response is the place of use of the charge point (null when none is set) or the requested place of use.
+      operationId: getChargePointMetrics
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getChargePointMetrics_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/ChargePointOrPlaceOfUseId'
+      - $ref: '#/components/parameters/OptionalStartDate'
+      - $ref: '#/components/parameters/OptionalEndDate'
+      - $ref: '#/components/parameters/ConnectorIdFilter'
+      - $ref: '#/components/parameters/Sessions'
+      responses:
+        200:
+          description: Metrics, chronological (no range limit)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargePointMeterData'
+        400:
+          description: Invalid chargepointid (neither a charge point id nor a place of use id), connectorid, sessions or date range
+        500:
+          description: Internal server error
+  /chargepoints/{chargepointid}/statuschanges:
+    get:
+      tags:
+      - chargepoints
+      summary: Get the recorded state changes in a date range, as PAL ChargePointData (type Status)
+      description: |
+        Each entry is the state a connector changed to. Connector 0 (the charge point's own Online/Offline status) is left out.
+        The id in the path is a charge point id or a place of use id (starts with pou_). For a place of use, its
+        charge points are found through the PlaceOfUseIndex global secondary index and their data is combined (in time
+        order, except the latest state per connector); chargePointId in the response is then null unless the place of
+        use has exactly one charge point. A place of use without charge points gives empty data. placeOfUseId in the
+        response is the place of use of the charge point (null when none is set) or the requested place of use.
+      operationId: getChargePointStatusChanges
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${getChargePointStatusChanges_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/ChargePointOrPlaceOfUseId'
+      - $ref: '#/components/parameters/OptionalStartDate'
+      - $ref: '#/components/parameters/OptionalEndDate'
+      - $ref: '#/components/parameters/ConnectorIdFilter'
+      - $ref: '#/components/parameters/StatusChangeSessions'
+      responses:
+        200:
+          description: State changes, chronological (no range limit)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargePointData'
+        400:
+          description: Invalid chargepointid (neither a charge point id nor a place of use id), connectorid, sessions or date range
+        500:
+          description: Internal server error
+components:
+  securitySchemes:
+    bearer:
+      type: apiKey
+      name: Authorization
+      in: header
+    ${authorizer}:
+      type: "oauth2"
+      flows: {}
+      x-amazon-apigateway-authorizer:
+        identitySource: "$request.header.Authorization"
+        jwtConfiguration:
+          audience:
+          - ${audience}
+          issuer: ${issuer}
+        type: "jwt"
+    sigv4:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: awsSigv4
+  parameters:
+    LocationId:
+      name: locationid
+      in: path
+      description: Location id, e.g. loc_f19b7e4013b04842b6af51129d8081c2
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
+    ChargePointId:
+      name: chargepointid
+      in: path
+      description: Charge Amps charge point id, e.g. 2602095338M
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
+    ChargePointOrPlaceOfUseId:
+      name: chargepointid
+      in: path
+      description: |
+        A Charge Amps charge point id (e.g. 2602095338M) or a place of use id (starts with pou_, e.g. pou_8f3a...).
+        A place of use stands for all its charge points: they are looked up through the PlaceOfUseIndex global
+        secondary index and their data is combined.
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
+        example: 2602095338M
+    ConnectorIdFilter:
+      name: connectorid
+      in: query
+      description: Only this connector (0 = the charge point itself). Left out, every connector is included.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+    Sessions:
+      name: sessions
+      in: query
+      description: |
+        true: return synthetic meter readings made from the finished sessions starting in the range, but only until
+        the charge point's first stored meter reading exists; from then on the stored readings are returned. Each session's energy is spread from the start of the session, one reading per interval (SSM
+        parameter /pal/chargeamps/synthetic-metrics-interval-minutes, default 15 minutes), at least at the session's
+        average power (energy / length), so by default over the whole session. A night session (starts at or after 22:00
+        and ends by 08:00, Europe/Stockholm time) is assumed to charge at max(average power, the night power, SSM
+        parameter /pal/chargeamps/synthetic-night-charging-power-kw, default 7 kW) until its energy is delivered, and
+        then idle until the cable is disconnected: no readings after the last one. Default false.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    StatusChangeSessions:
+      name: sessions
+      in: query
+      description: |
+        true: return status changes made from the finished sessions starting in the range, but only until the charge
+        point's first stored status change exists; from then on the stored changes are returned. A session gives
+        Charging when the car is connected (session start), Occupied (connected, not charging) when the energy has been
+        delivered (only for a night session, see the sessions parameter of the metrics route, which charges at
+        max(average power, the night power, default 7 kW); the other sessions charge until they end) and Available when it
+        is disconnected (session end). A session without energy is Occupied from connect
+        to disconnect. Default false.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    OptionalStartDate:
+      name: startdate
+      in: query
+      description: First UTC day of the range (inclusive). Left out, the range starts at the oldest stored item.
+      required: false
+      schema:
+        type: string
+        format: date
+    OptionalEndDate:
+      name: enddate
+      in: query
+      description: Last UTC day of the range (inclusive). Left out, the range ends at the newest stored item.
+      required: false
+      schema:
+        type: string
+        format: date
+  schemas:
+    Organisation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+    OrganisationChargePoint:
+      type: object
+      description: As Charge Amps gives it, without passwords and settings.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        firmwareVersion:
+          type: string
+        hardwareVersion:
+          type: string
+        ocppVersion:
+          type: string
+        connectors:
+          type: array
+          items:
+            type: object
+            properties:
+              chargePointId:
+                type: string
+              connectorId:
+                type: integer
+    RfidTag:
+      type: object
+      properties:
+        active:
+          type: boolean
+        rfid:
+          type: string
+        rfidDec:
+          type: string
+        rfidDecReverse:
+          type: string
+    RfidTagCreate:
+      type: object
+      required: [rfid]
+      properties:
+        rfid:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,64}$'
+        rfidFormat:
+          type: string
+          enum: [Hex, Dec, ReverseDec]
+        rfidLength:
+          type: integer
+          minimum: 1
+          maximum: 64
+    PutCredentialsRequest:
+      type: object
+      description: Mirrors ChargeAmpsMgmt.Dtos.PutCredentialsRequest.
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          format: password
+      required:
+      - email
+      - password
+    PutTokensRequest:
+      type: object
+      description: Mirrors ChargeAmpsMgmt.Dtos.PutTokensRequest.
+      properties:
+        token:
+          type: string
+        refreshToken:
+          type: string
+      required:
+      - token
+      - refreshToken
+    SecretStoredResponse:
+      type: object
+      description: Mirrors ChargeAmpsMgmt.Dtos.SecretStoredResponse. Never contains a secret value.
+      properties:
+        locationId:
+          type: string
+        stored:
+          type: string
+          enum: [credentials, tokens]
+      required:
+      - locationId
+      - stored
+    ManagementConfigResponse:
+      type: object
+      description: Mirrors ChargeAmpsMgmt.Dtos.ManagementConfigResponse. Never contains a secret value.
+      properties:
+        apiKeyConfigured:
+          type: boolean
+        credentialStore:
+          type: string
+          enum: [ssm]
+        locationIds:
+          type: array
+          items:
+            type: string
+        baseUrl:
+          type: string
+          example: https://eapi.charge.space/
+        apiTimeZone:
+          type: string
+          example: UTC
+        defaultRetentionDays:
+          type: integer
+          example: 90
+      required:
+      - apiKeyConfigured
+      - credentialStore
+      - locationIds
+      - baseUrl
+      - apiTimeZone
+      - defaultRetentionDays
+    AccountSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        fetchHistory:
+          type: boolean
+        historyDays:
+          type: integer
+          minimum: 1
+        retentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+    Account:
+      type: object
+      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsAccount.
+      properties:
+        locationId:
+          type: string
+        enabled:
+          type: boolean
+        fetchHistory:
+          type: boolean
+        historyDays:
+          type: integer
+        retentionDays:
+          type: integer
+        status:
+          type: string
+          enum: [new, ok, error, auth_failed]
+        lastError:
+          type: string
+          nullable: true
+        lastPollAt:
+          type: string
+          format: date-time
+          nullable: true
+        consecutiveFailures:
+          type: integer
+        historyQueuedDays:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AccountPage:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        nextToken:
+          type: string
+          nullable: true
+    ChargePoint:
+      type: object
+      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsChargePointRecord.
+      properties:
+        locationId:
+          type: string
+        chargePointId:
+          type: string
+          example: 2602095338M
+        name:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+        ocppVersion:
+          type: string
+          nullable: true
+          description: null = Charge Amps' CAPI protocol, "1.6" = OCPP 1.6
+        firmwareVersion:
+          type: string
+          nullable: true
+        placeOfUseId:
+          type: string
+          nullable: true
+          description: The place of use ("pou_…") of the charge point; null when none is set.
+        missingSince:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the poll found that Charge Amps no longer returns this stored charge point (and reported it); null while it is returned.
+        connectorIds:
+          type: array
+          items:
+            type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - locationId
+      - chargePointId
+      - connectorIds
+      - updatedAt
+    Session:
+      type: object
+      description: Mirrors ChargeAmpsShared.Models.ChargeAmpsSessionRecord.
+      properties:
+        chargePointId:
+          type: string
+        locationId:
+          type: string
+          nullable: true
+        sessionId:
+          type: integer
+        connectorId:
+          type: integer
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+          description: null while the session is running
+        totalConsumptionKwh:
+          type: number
+          format: double
+        sessionType:
+          type: string
+          nullable: true
+          example: ThreePhase
+        source:
+          type: string
+          enum: [poll, management]
+      required:
+      - chargePointId
+      - sessionId
+      - connectorId
+      - startTime
+      - totalConsumptionKwh
+      - source
+    ChargePointMeterData:
+      type: object
+      description: |
+        P42PAL.Models.ChargePointMeterData (P42PAL 2.3.0-pre50). Parallel lists: entry i of every list belongs to
+        the same meter reading. Times are UTC ISO 8601. Only readings with power above 0 are included (a session
+        lasts until the cable is disconnected, so idle readings are left out, as are readings without power). A reading without a session id gives sessionId "0". Readings of connector 0 are
+        left out.
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        chargePointId:
+          type: string
+          nullable: true
+          description: The charge point; null when the request was for a place of use with other than exactly one charge point.
+        placeOfUseId:
+          type: string
+          nullable: true
+          description: The place of use ("pou_…") of the charge point, or the requested place of use; null when the charge point has none.
+        time:
+          type: array
+          items:
+            type: string
+            format: date-time
+        connectorId:
+          type: array
+          items:
+            type: string
+        sessionId:
+          type: array
+          items:
+            type: string
+        power:
+          type: array
+          description: Charging power, kW
+          items:
+            type: number
+            format: float
+        total_Energy:
+          type: array
+          description: Energy of the running session so far, kWh
+          items:
+            type: number
+            format: float
+        state:
+          type: array
+          items:
+            type: integer
+            description: P42PAL.Enums.ChargePointState, mapped as for ChargePointData.
+            enum: [-1, 0, 1, 2, 3, 4]
+      required:
+      - location
+      - time
+      - connectorId
+      - sessionId
+      - power
+      - total_Energy
+      - state
+    ChargePointData:
+      type: object
+      description: |
+        P42PAL.Models.ChargePointData (P42PAL 2.3.0-pre50). Parallel lists: entry i of time, connectorId and (per
+        type) endTime, energy and state belong to the same item. Times are UTC ISO 8601.
+          - Session (0): time = start, endTime = end, energy = kWh; state is empty.
+          - State (1): time = when the state was last updated, state; endTime is null, energy empty.
+          - Status (2): time = when the change was seen, state = the state changed to; endTime null, energy empty.
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        chargePointId:
+          type: string
+          nullable: true
+          description: The charge point; null when the request was for a place of use with other than exactly one charge point.
+        placeOfUseId:
+          type: string
+          nullable: true
+          description: The place of use ("pou_…") of the charge point, or the requested place of use; null when the charge point has none.
+        chargePointDataType:
+          type: integer
+          description: "P42PAL.Enums.ChargePointDataType: -1 Unknown, 0 Session, 1 State, 2 Status"
+          enum: [-1, 0, 1, 2]
+        time:
+          type: array
+          items:
+            type: string
+            format: date-time
+        endTime:
+          type: array
+          nullable: true
+          items:
+            type: string
+            format: date-time
+        connectorId:
+          type: array
+          description: Connector ids as strings (P42PAL 2.3 handles other kinds of ids); "0" = the charge point itself.
+          items:
+            type: string
+        sessionId:
+          type: array
+          description: Session ids as strings, parallel to time; only filled for sessions and metrics from sessions.
+          items:
+            type: string
+        energy:
+          type: array
+          items:
+            type: number
+            format: float
+        state:
+          type: array
+          items:
+            type: integer
+            description: |
+              P42PAL.Enums.ChargePointState: -1 Unknown, 0 Available, 1 Occupied, 2 Charging, 3 Paused, 4 Faulted.
+              From Charge Amps: Available/Reserved → Available; Preparing/SuspendedEVSE/Finishing/Connected → Occupied;
+              Charging → Charging; SuspendedEV → Paused; Unavailable/Faulted/Error → Faulted; anything else → Unknown.
+            enum: [-1, 0, 1, 2, 3, 4]
+      required:
+      - location
+      - chargePointDataType
+      - time
+      - connectorId
+      - energy
+      - state
+    Location:
+      type: object
+      description: P42PAL.Models.Location. locationName is the Charge Amps location id (empty if the charge point is not known); Charge Amps gives no site or position.
+      properties:
+        locationName:
+          type: string
+          example: loc_f19b7e4013b04842b6af51129d8081c2
+        site:
+          type: object
+          nullable: true
+        position:
+          type: object
+          nullable: true
+        geoPath:
+          type: object
+          nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: INVALID_DATE_RANGE
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+      required:
+      - error
+      - message
+      - requestId
+x-original-swagger-version: "2.0"
