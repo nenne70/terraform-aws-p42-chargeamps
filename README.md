@@ -27,14 +27,26 @@ The build pipeline (`terraform-github-p42_build`) must have uploaded version v1.
 3. Optionally set `PUT /management/locations/{locationid}/settings`
    (`enabled`, `fetchHistory`, `historyDays`, `retentionDays`).
 4. Check `GET /management/accounts` after one poll interval.
-
-RFID tags are managed live in Charge Amps through
-`/management/locations/{locationid}/organisations/{organisationid}/rfids` (list, get, create, revoke). The login needs
-the corresponding rights in Charge Amps. See `openapi/chargeamps.yaml`.
 5. Compare a stored session with the Charge Amps app. If times are 1-2 hours off, set `/pal/chargeamps/api-time-zone`
    to `Europe/Stockholm`.
 
+RFID tags are managed live in Charge Amps through `/management/locations/{locationid}/rfids` (list, get, create,
+revoke). They belong to the login's Charge Amps organisation, which the adapter looks up itself. The login needs the
+corresponding rights in Charge Amps. See `openapi/chargeamps.yaml`.
+
+## API key mode
+
+`chargeamps_api_key_mode` chooses between one key for all logins (`shared`, default) and a key per login (`per_login`),
+for API licence reasons. In `per_login`:
+
+- Give each login's key as `apiKey` with `PUT .../credentials` (or `.../tokens`), and replace it with
+  `PUT /management/locations/{locationid}/apikey`. Keys are stored KMS-encrypted in `ChargeAmpsAccounts`.
+- The SSM parameter `/pal/chargeamps/api-key` is still created but not used.
+- To move an existing deployment: load every login's key while still `shared`, then change the variable and apply.
+
 ## Changing the API key
+
+This section is about mode `shared`.
 
 Save the new value over `/pal/chargeamps/api-key`. No `terraform apply` is needed, and Terraform never overwrites it.
 The Lambdas cache the key and read it again when Charge Amps rejects it. A wrong key marks no login as failed; it

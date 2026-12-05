@@ -262,14 +262,89 @@ paths:
           description: Forbidden
         500:
           description: Internal server error
+  /management/locations/{locationid}/apikey:
+    put:
+      tags:
+      - management
+      summary: Set a login's own API key
+      description: Used when chargeamps_api_key_mode is per_login. Stored KMS-encrypted, never returned or logged.
+      operationId: putLocationApiKey
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${putLocationApiKey_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [apiKey]
+              properties:
+                apiKey:
+                  type: string
+                  format: password
+      responses:
+        200:
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretStoredResponse'
+        400:
+          description: Invalid locationid or apiKey
+        404:
+          description: No such login
   /management/locations/{locationid}/chargepoints:
+    get:
+      tags:
+      - management
+      summary: The organisation's charge points
+      operationId: listLocationChargePoints
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "2.0"
+        type: "aws_proxy"
+        httpMethod: "POST"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listLocationChargePoints_lambda_arn}/invocations"
+        connectionType: "INTERNET"
+      security:
+      - sigv4: []
+      parameters:
+      - $ref: '#/components/parameters/LocationId'
+      responses:
+        200:
+          description: Charge points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganisationChargePoint'
+        400:
+          description: Invalid request
+        403:
+          description: Not allowed
+        404:
+          description: Login or object not found
+        409:
+          description: Charge Amps refuses the login
+        502:
+          description: Charge Amps failed
+        503:
+          description: API key not valid
     patch:
       tags:
       - management
       summary: Refresh a location's charge points from Charge Amps
       description: |
         Reads the charge points owned by the location's Charge Amps account (GET chargepoints/owned),
-        stores them, and returns them. The scheduled poll does the same for every location.
+        stores them, and returns them. The scheduled poll does the same once a day; use this to do it now.
       operationId: patchLocationChargePoints
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -296,91 +371,11 @@ paths:
           description: No credentials or tokens are stored for the location
         500:
           description: Internal server error
-  /management/locations/{locationid}/organisations:
+  /management/locations/{locationid}/rfids:
     get:
       tags:
       - management
-      summary: Organisations of the login
-      operationId: listOrganisations
-      x-amazon-apigateway-integration:
-        payloadFormatVersion: "2.0"
-        type: "aws_proxy"
-        httpMethod: "POST"
-        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listOrganisations_lambda_arn}/invocations"
-        connectionType: "INTERNET"
-      security:
-      - sigv4: []
-      parameters:
-      - $ref: '#/components/parameters/LocationId'
-      responses:
-        200:
-          description: Organisations
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Organisation'
-        400:
-          description: Invalid request
-        403:
-          description: Not allowed
-        404:
-          description: Login or object not found
-        409:
-          description: Charge Amps refuses the login
-        502:
-          description: Charge Amps failed
-        503:
-          description: API key not valid
-  /management/locations/{locationid}/organisations/{organisationid}/chargepoints:
-    get:
-      tags:
-      - management
-      summary: The organisation's charge points
-      operationId: listOrganisationChargePoints
-      x-amazon-apigateway-integration:
-        payloadFormatVersion: "2.0"
-        type: "aws_proxy"
-        httpMethod: "POST"
-        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${listOrganisationChargePoints_lambda_arn}/invocations"
-        connectionType: "INTERNET"
-      security:
-      - sigv4: []
-      parameters:
-      - $ref: '#/components/parameters/LocationId'
-      - name: organisationid
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        200:
-          description: Charge points
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrganisationChargePoint'
-        400:
-          description: Invalid request
-        403:
-          description: Not allowed
-        404:
-          description: Login or object not found
-        409:
-          description: Charge Amps refuses the login
-        502:
-          description: Charge Amps failed
-        503:
-          description: API key not valid
-  /management/locations/{locationid}/organisations/{organisationid}/rfids:
-    get:
-      tags:
-      - management
-      summary: The organisation's RFID tags
+      summary: RFID tags of the location's organisation
       operationId: listRfids
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -392,12 +387,6 @@ paths:
       - sigv4: []
       parameters:
       - $ref: '#/components/parameters/LocationId'
-      - name: organisationid
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
       - name: rfidformat
         in: query
         required: false
@@ -430,7 +419,7 @@ paths:
         404:
           description: Login or object not found
         409:
-          description: Charge Amps refuses the login
+          description: Charge Amps refuses the login, or it has no single organisation
         502:
           description: Charge Amps failed
         503:
@@ -450,12 +439,6 @@ paths:
       - sigv4: []
       parameters:
       - $ref: '#/components/parameters/LocationId'
-      - name: organisationid
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
       - name: rfidformat
         in: query
         required: false
@@ -492,12 +475,12 @@ paths:
         404:
           description: Login or object not found
         409:
-          description: Charge Amps refuses the login
+          description: Charge Amps refuses the login, or it has no single organisation
         502:
           description: Charge Amps failed
         503:
           description: API key not valid
-  /management/locations/{locationid}/organisations/{organisationid}/rfids/{rfid}:
+  /management/locations/{locationid}/rfids/{rfid}:
     get:
       tags:
       - management
@@ -513,12 +496,6 @@ paths:
       - sigv4: []
       parameters:
       - $ref: '#/components/parameters/LocationId'
-      - name: organisationid
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
       - name: rfid
         in: path
         required: true
@@ -555,12 +532,12 @@ paths:
         404:
           description: Login or object not found
         409:
-          description: Charge Amps refuses the login
+          description: Charge Amps refuses the login, or it has no single organisation
         502:
           description: Charge Amps failed
         503:
           description: API key not valid
-  /management/locations/{locationid}/organisations/{organisationid}/rfids/{rfid}/revoke:
+  /management/locations/{locationid}/rfids/{rfid}/revoke:
     put:
       tags:
       - management
@@ -576,12 +553,6 @@ paths:
       - sigv4: []
       parameters:
       - $ref: '#/components/parameters/LocationId'
-      - name: organisationid
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
       - name: rfid
         in: path
         required: true
@@ -598,7 +569,7 @@ paths:
         404:
           description: Login or object not found
         409:
-          description: Charge Amps refuses the login
+          description: Charge Amps refuses the login, or it has no single organisation
         502:
           description: Charge Amps failed
         503:
@@ -940,16 +911,6 @@ components:
         type: string
         format: date
   schemas:
-    Organisation:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        description:
-          type: string
     OrganisationChargePoint:
       type: object
       description: As Charge Amps gives it, without passwords and settings.
@@ -1009,6 +970,10 @@ components:
         password:
           type: string
           format: password
+        apiKey:
+          type: string
+          format: password
+          description: The login's own API key. Required in mode per_login unless one is stored.
       required:
       - email
       - password
@@ -1020,6 +985,10 @@ components:
           type: string
         refreshToken:
           type: string
+        apiKey:
+          type: string
+          format: password
+          description: The login's own API key. Required in mode per_login unless one is stored.
       required:
       - token
       - refreshToken
@@ -1031,7 +1000,7 @@ components:
           type: string
         stored:
           type: string
-          enum: [credentials, tokens]
+          enum: [credentials, tokens, apikey]
       required:
       - locationId
       - stored
@@ -1041,6 +1010,10 @@ components:
       properties:
         apiKeyConfigured:
           type: boolean
+          description: The shared key is readable. Always false in mode per_login.
+        apiKeyMode:
+          type: string
+          enum: [shared, per_login]
         credentialStore:
           type: string
           enum: [ssm]
@@ -1059,6 +1032,7 @@ components:
           example: 90
       required:
       - apiKeyConfigured
+      - apiKeyMode
       - credentialStore
       - locationIds
       - baseUrl
@@ -1102,10 +1076,18 @@ components:
           type: string
           format: date-time
           nullable: true
+        chargePointsListedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the charge points were last listed at Charge Amps.
         consecutiveFailures:
           type: integer
-        historyQueuedDays:
-          type: integer
+        organisationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The login's Charge Amps organisation; null until a route has needed it.
         createdAt:
           type: string
           format: date-time

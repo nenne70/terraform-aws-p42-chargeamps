@@ -194,3 +194,14 @@ variable "data_lake_config" {
     error_message = "data_lake_config.bucket_name is required when enable_data_lake is true."
   }
 }
+
+variable "chargeamps_api_key_mode" {
+  type        = string
+  description = "Whose Charge Amps API key is used: 'shared' = one key for all logins (the SSM parameter), 'per_login' = each login's own key, given through the management API and stored KMS-encrypted in ChargeAmpsAccounts. There is no fallback between them. Load the per-login keys before switching to 'per_login'."
+  default     = "shared"
+
+  validation {
+    condition     = contains(["shared", "per_login"], var.chargeamps_api_key_mode)
+    error_message = "chargeamps_api_key_mode must be 'shared' or 'per_login'."
+  }
+}

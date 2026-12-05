@@ -14,8 +14,9 @@ module "chargeamps_mgmt_lambda" {
   timeout          = 29
   architectures    = ["x86_64"]
   environment_variables = {
-    "POWERTOOLS_LOG_LEVEL" = "Information"
-    "EVENTBUS_NAME"        = var.eventbus
+    "CHARGEAMPS_API_KEY_MODE" = var.chargeamps_api_key_mode
+    "POWERTOOLS_LOG_LEVEL"    = "Information"
+    "EVENTBUS_NAME"           = var.eventbus
   }
   tags = merge(local.tags, { Description = "Charge Amps management API: logins, settings, manual refresh." })
 }
@@ -54,10 +55,11 @@ module "chargeamps_poll_worker_lambda" {
   timeout          = local.poll_worker_timeout
   architectures    = ["x86_64"]
   environment_variables = {
-    "POWERTOOLS_LOG_LEVEL"  = "Information"
-    "EVENTBUS_NAME"         = var.eventbus
-    "HISTORY_QUEUE_URL"     = aws_sqs_queue.history.url
-    "POLL_INTERVAL_MINUTES" = tostring(var.chargeamps_poll_interval_minutes)
+    "CHARGEAMPS_API_KEY_MODE" = var.chargeamps_api_key_mode
+    "POWERTOOLS_LOG_LEVEL"    = "Information"
+    "EVENTBUS_NAME"           = var.eventbus
+    "HISTORY_QUEUE_URL"       = aws_sqs_queue.history.url
+    "POLL_INTERVAL_MINUTES"   = tostring(var.chargeamps_poll_interval_minutes)
   }
   tags = merge(local.tags, { Description = "Charge Amps poll worker: one login per message." })
 }
@@ -76,7 +78,8 @@ module "chargeamps_history_worker_lambda" {
   timeout          = local.history_worker_timeout
   architectures    = ["x86_64"]
   environment_variables = {
-    "POWERTOOLS_LOG_LEVEL" = "Information"
+    "CHARGEAMPS_API_KEY_MODE" = var.chargeamps_api_key_mode
+    "POWERTOOLS_LOG_LEVEL"    = "Information"
   }
   tags = merge(local.tags, { Description = "Charge Amps history worker: one month of one charge point per message." })
 }
