@@ -7,7 +7,7 @@ info:
     and status changes. See README.md in lambda-cs-p42-chargeamps. All times are UTC. The
     Charge Amps callbacks (web hooks) are deliberately not used, see that README.
   termsOfService: http://swagger.io/terms/
-  version: 1.0.0
+  version: 0.1.0
 externalDocs:
   description: Charge Amps External REST API v5
   url: https://eapi.charge.space/swagger
@@ -97,7 +97,7 @@ paths:
                 $ref: '#/components/schemas/AccountPage'
         400:
           description: Invalid limit or nexttoken
-  /management/locations/{locationid}:
+  /management/accounts/{locationid}:
     get:
       tags:
       - management
@@ -129,7 +129,7 @@ paths:
       tags:
       - management
       summary: Remove a login
-      description: Removes its credentials, tokens and polling. Collected data expires by its retention.
+      description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain.
       operationId: deleteAccount
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -182,7 +182,7 @@ paths:
           description: Invalid locationid or settings
         404:
           description: No such login
-  /management/locations/{locationid}/credentials:
+  /management/accounts/{locationid}/credentials:
     put:
       tags:
       - management
@@ -222,7 +222,7 @@ paths:
           description: Forbidden
         500:
           description: Internal server error
-  /management/locations/{locationid}/tokens:
+  /management/accounts/{locationid}/tokens:
     put:
       tags:
       - management
@@ -262,7 +262,7 @@ paths:
           description: Forbidden
         500:
           description: Internal server error
-  /management/locations/{locationid}/apikey:
+  /management/accounts/{locationid}/apikey:
     put:
       tags:
       - management
@@ -305,7 +305,23 @@ paths:
     get:
       tags:
       - management
-      summary: The organisation's charge points
+      summary: List the charge points of the login's Charge Amps organisation (live, not stored)
+      description: |
+        Asks Charge Amps now (GET organisations/{organisationId}/chargepoints) for every charge point of the organisation
+        that the location's login belongs to, and returns them as Charge Amps gives them, without passwords and settings.
+        Nothing is read from or written to the adapter's database, and no PAL event is raised.
+
+        Use it to see which charge points a change of an RFID tag applies to, since tags belong to the organisation.
+
+        It is not the list the adapter works with:
+
+        - The organisation can hold charge points that the login's account does not own. Those are not polled.
+        - There is no placeOfUseId or missingSince here.
+
+        For the stored charge points of a location use GET /locations/{locationid}/chargepoints. To update that stored list
+        from Charge Amps use POST /management/locations/{locationid}/chargepoints/refresh.
+
+        The login must belong to exactly one organisation and have the right to read it in Charge Amps.
       operationId: listLocationChargePoints
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"

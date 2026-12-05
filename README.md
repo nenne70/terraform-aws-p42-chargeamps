@@ -23,7 +23,7 @@ The build pipeline (`terraform-github-p42_build`) must have uploaded the version
 
 1. Set the shared API key:
    `aws ssm put-parameter --name /pal/chargeamps/api-key --type SecureString --overwrite --value <key>`
-2. Add each login (SigV4): `PUT /management/locations/{locationid}/credentials` with `{"email","password"}`.
+2. Add each login (SigV4): `PUT /management/accounts/{locationid}/credentials` with `{"email","password"}`.
 3. Optionally set `PUT /management/locations/{locationid}/settings`
    (`enabled`, `fetchHistory`, `historyDays`, `retentionDays`).
 4. Check `GET /management/accounts` after one poll interval.
@@ -40,7 +40,7 @@ corresponding rights in Charge Amps. See `openapi/chargeamps.yaml`.
 for API licence reasons. In `per_login`:
 
 - Give each login's key as `apiKey` with `PUT .../credentials` (or `.../tokens`), and replace it with
-  `PUT /management/locations/{locationid}/apikey`. Keys are stored KMS-encrypted in `ChargeAmpsAccounts`.
+  `PUT /management/accounts/{locationid}/apikey`. Keys are stored KMS-encrypted in `ChargeAmpsAccounts`.
 - The SSM parameter `/pal/chargeamps/api-key` is still created but not used.
 - To move an existing deployment: load every login's key while still `shared`, then change the variable and apply.
 
