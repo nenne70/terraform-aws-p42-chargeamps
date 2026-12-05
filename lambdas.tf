@@ -18,7 +18,7 @@ module "chargeamps_mgmt_lambda" {
     "POWERTOOLS_LOG_LEVEL"    = "Information"
     "EVENTBUS_NAME"           = var.eventbus
   }
-  tags = merge(local.tags, { Description = "Charge Amps management API: logins, settings, manual refresh." })
+  tags = merge(local.tags, { Description = "Charge Amps management API: logins - settings - manual refresh." })
 }
 
 module "chargeamps_dispatcher_lambda" {

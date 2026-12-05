@@ -33,6 +33,13 @@ def lambda_handler(event, context):
     for record in event["records"]:
         try:
             payload = json.loads(base64.b64decode(record["data"]))
+            # Location items (a name) have no charge point to partition on and are not charger data.
+            if payload.get("item_type") == "location":
+                output_records.append(
+                    {"recordId": record["recordId"], "result": "Dropped", "data": record["data"]}
+                )
+                continue
+
             ts = payload.get("ts")
 
             # ts is expected to be an ISO-8601 string, e.g. "2026-10-01T21:00:00.000Z".

@@ -11,12 +11,12 @@ locals {
   eventbus    = var.eventbus
   api_name    = "PAL - ChargeAmps"
 
-  module_version = "v1.0.0"
+  module_version = "v0.1.4"
   lambda_versions = {
-    chargeamps_mgmt          = "v1.0.0"
-    chargeamps_worker        = "v1.0.0"
-    chargeamps_event_handler = "v1.0.0"
-    chargeamps_api           = "v1.0.0"
+    chargeamps_mgmt          = "v0.1.2"
+    chargeamps_worker        = "v0.1.1"
+    chargeamps_event_handler = "v0.1.3"
+    chargeamps_api           = "v0.1.2"
   }
 
   poll_worker_timeout    = 120

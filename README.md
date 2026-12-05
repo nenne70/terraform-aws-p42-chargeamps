@@ -16,7 +16,7 @@ Infrastructure for the multitenant Charge Amps piece (`lambda-cs-p42-chargeamps`
 
 ## Before applying
 
-The build pipeline (`terraform-github-p42_build`) must have uploaded version v1.0.0 of `ChargeAmp42Mgmt`,
+The build pipeline (`terraform-github-p42_build`) must have uploaded the versions in `lambda_versions` (locals.tf) of `ChargeAmp42Mgmt`,
 `ChargeAmp42Worker`, `ChargeAmp42EventHandler` and `ChargeAmp42Api` to the artifact bucket.
 
 ## After the first apply

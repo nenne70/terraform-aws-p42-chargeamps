@@ -1,17 +1,17 @@
 module "chargeamps" {
   source = "../"
 
-  eventbus        = "playground-dev"
-  artifact_bucket = "p42-playground-artifacts"
+  eventbus        = "playhouse-dev"
+  artifact_bucket = "playhouse-artifacts"
 
-  swagger_bucket_name      = "swaggerdevplaygroundpiece42com-website"
-  controlpanel_bucket_name = "playground-dev-controlpanel"
+  swagger_bucket_name      = "swaggerdevplayhousepiece42com-website"
+  controlpanel_bucket_name = "controlpaneldevplayhousepiece42com-website"
 
-  domain_name     = "dev.playground.piece42.com"
-  domain_id       = "example-domain-id"
-  certificate_arn = "arn:aws:acm:eu-west-1:<account id>:certificate/example"
-  issuer          = "https://cognito-idp.eu-west-1.amazonaws.com/example-pool-id"
-  audience        = "example-client-id"
+  domain_name     = "dev.playhouse.piece42.com"
+  domain_id       = "api.dev.playhouse.piece42.com"
+  certificate_arn = "arn:aws:acm:eu-west-1:904639296113:certificate/2f49c019-5b38-4c98-8061-2646682e4953"
+  issuer          = "https://cognito-idp.eu-west-1.amazonaws.com/eu-west-1_En0pxcazr"
+  audience        = "2ih53naeaunk8btb38jlaogk3l"
 
   # chargeamps_poll_interval_minutes = 5 # 5, 10 or 15
   # chargeamps_api_time_zone         = "UTC" # verify against the first real data
@@ -35,7 +35,7 @@ provider "aws" {
   region = "eu-west-1"
 
   assume_role {
-    role_arn = "arn:aws:iam::<account id>:role/TerraformAdministrator"
+    role_arn = "arn:aws:iam::904639296113:role/TerraformAdministrator"
   }
 }
 

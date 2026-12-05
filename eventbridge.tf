@@ -25,19 +25,26 @@ resource "aws_scheduler_schedule" "chargeamps_poll" {
 }
 
 #
-# ChargeAmpsEventHandler — EventBridge rule on the PAL bus. It reacts to one event (see
+# ChargeAmpsEventHandler — EventBridge rule on the PAL bus. It reacts to four events (see
 # ChargeAmp42EventHandler/Readme.md in lambda-cs-p42-chargeamps): PlaceOfUseCreated, which, when the event's
-# Attributes have a chargepointId, sets the place of use on that charge point. Both the plain detail-type and the one
+# Attributes have a chargepointId, sets the place of use on that charge point, and PlaceOfUseUpdated, handled the same
+# way when no charge point has the place of use yet. LocationCreated and LocationUpdated give the location name. Both the plain detail-type and the one
 # with the "Event" suffix of the P42PAL event class are matched, because the handler accepts either; events from this
 # piece itself are left out.
 resource "aws_cloudwatch_event_rule" "chargeamps_events" {
   name        = "ChargeAmpsEvents"
-  description = "PAL bus events that the Charge Amps piece reacts to: PlaceOfUseCreated"
+  description = "PAL bus events that the Charge Amps piece reacts to: PlaceOfUse and Location created and updated"
 
   event_pattern = jsonencode({
     "detail-type" : [
       "PlaceOfUseCreated",
       "PlaceOfUseCreatedEvent",
+      "PlaceOfUseUpdated",
+      "PlaceOfUseUpdatedEvent",
+      "LocationCreated",
+      "LocationCreatedEvent",
+      "LocationUpdated",
+      "LocationUpdatedEvent",
     ],
     "source" : [{ "anything-but" : "pal.chargeamps" }]
   })

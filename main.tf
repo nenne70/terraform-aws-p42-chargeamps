@@ -26,7 +26,7 @@ module "chargeamps_api" {
     getAccount_lambda_arn                  = "ChargeAmpsMgmt"
     putAccountSettings_lambda_arn          = "ChargeAmpsMgmt"
     deleteAccount_lambda_arn               = "ChargeAmpsMgmt"
-    patchLocationChargePoints_lambda_arn   = "ChargeAmpsMgmt"
+    refreshLocationChargePoints_lambda_arn = "ChargeAmpsMgmt"
     putLocationCredentials_lambda_arn      = "ChargeAmpsMgmt"
     putLocationTokens_lambda_arn           = "ChargeAmpsMgmt"
     patchChargePointSessions_lambda_arn    = "ChargeAmpsMgmt"

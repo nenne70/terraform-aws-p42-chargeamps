@@ -12,8 +12,6 @@ locals {
     var.chargeamps_api_time_zone_parameter_name,
   ] : "${local.arn_prefix}${name}"]
 
-  credential_parameter_arns = ["${local.arn_prefix}/pal/chargeamps/accounts/*"]
-
   policy_statements = {
     data_write = [{
       Effect = "Allow"
@@ -52,35 +50,16 @@ locals {
       Action   = ["ssm:GetParameter", "ssm:GetParameters"]
       Resource = ["${local.arn_prefix}/pal/chargeamps/synthetic-*"]
     }]
-    credentials_read = [{
+    # Every call has to bind the ciphertext to a login and field.
+    kms = [{
       Effect   = "Allow"
-      Action   = ["ssm:GetParameter"]
-      Resource = local.credential_parameter_arns
+      Action   = ["kms:Encrypt", "kms:Decrypt"]
+      Resource = [aws_kms_key.chargeamps_credentials.arn]
+      Condition = {
+        Null                        = { "kms:EncryptionContextKeys" = "false" }
+        "ForAllValues:StringEquals" = { "kms:EncryptionContextKeys" = ["location_id", "kind", "field"] }
+      }
     }]
-    credentials_write = [{
-      Effect   = "Allow"
-      Action   = ["ssm:PutParameter", "ssm:DeleteParameter"]
-      Resource = local.credential_parameter_arns
-    }]
-    # The key is used in two ways: by Parameter Store for the credentials, and directly for the tokens, where every
-    # call has to bind the ciphertext to a login and field.
-    kms = [
-      {
-        Effect    = "Allow"
-        Action    = ["kms:Encrypt", "kms:Decrypt"]
-        Resource  = [aws_kms_key.chargeamps_credentials.arn]
-        Condition = { StringEquals = { "kms:ViaService" = "ssm.${data.aws_region.current.id}.amazonaws.com" } }
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["kms:Encrypt", "kms:Decrypt"]
-        Resource = [aws_kms_key.chargeamps_credentials.arn]
-        Condition = {
-          Null                        = { "kms:EncryptionContextKeys" = "false" }
-          "ForAllValues:StringEquals" = { "kms:EncryptionContextKeys" = ["location_id", "kind", "field"] }
-        }
-      },
-    ]
     events_put = [{
       Effect   = "Allow"
       Action   = ["events:PutEvents"]
@@ -119,11 +98,11 @@ locals {
   }
 
   role_policies = {
-    mgmt = ["data_write", "accounts_list", "accounts_use", "accounts_delete", "config_read", "credentials_read",
-    "credentials_write", "kms", "events_put"]
+    mgmt = ["data_write", "accounts_list", "accounts_use", "accounts_delete", "config_read",
+    "kms", "events_put"]
     dispatcher     = ["accounts_list"]
-    poll_worker    = ["data_write", "accounts_use", "config_read", "credentials_read", "kms", "events_put", "history_send", "poll_consume"]
-    history_worker = ["data_write", "accounts_use", "config_read", "credentials_read", "kms", "history_consume"]
+    poll_worker    = ["data_write", "accounts_use", "config_read", "kms", "events_put", "history_send", "poll_consume"]
+    history_worker = ["data_write", "accounts_use", "config_read", "kms", "history_consume"]
     event_handler  = ["data_write", "events_put"]
     api            = ["data_read", "synthetic_read"]
   }

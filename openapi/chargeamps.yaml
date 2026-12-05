@@ -189,7 +189,7 @@ paths:
       summary: Set a location's Charge Amps login (email + password)
       description: |
         Stores the email and password of the Charge Amps account that owns the location's chargers. Used to log in when there are no tokens or they cannot be refreshed. Adding the first secret for a location makes the scheduled poll include it.
-        Stored as a KMS-encrypted SecureString parameter, never returned or logged. Tokens of earlier credentials are dropped.
+        Stored KMS-encrypted in DynamoDB, never returned or logged. Tokens of earlier credentials are dropped.
       operationId: putLocationCredentials
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -338,19 +338,20 @@ paths:
           description: Charge Amps failed
         503:
           description: API key not valid
-    patch:
+  /management/locations/{locationid}/chargepoints/refresh:
+    post:
       tags:
       - management
       summary: Refresh a location's charge points from Charge Amps
       description: |
         Reads the charge points owned by the location's Charge Amps account (GET chargepoints/owned),
         stores them, and returns them. The scheduled poll does the same once a day; use this to do it now.
-      operationId: patchLocationChargePoints
+      operationId: refreshLocationChargePoints
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
         type: "aws_proxy"
         httpMethod: "POST"
-        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${patchLocationChargePoints_lambda_arn}/invocations"
+        uri: "arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/${refreshLocationChargePoints_lambda_arn}/invocations"
         connectionType: "INTERNET"
       security:
       - sigv4: []
@@ -1016,7 +1017,7 @@ components:
           enum: [shared, per_login]
         credentialStore:
           type: string
-          enum: [ssm]
+          enum: [dynamodb-kms]
         locationIds:
           type: array
           items:
@@ -1306,11 +1307,20 @@ components:
       - state
     Location:
       type: object
-      description: P42PAL.Models.Location. locationName is the Charge Amps location id (empty if the charge point is not known); Charge Amps gives no site or position.
+      description: P42PAL.Models.Location. id refers to the location (null if the charge point is not known). locationName comes from the location events (null until one is received). No site or position.
       properties:
+        id:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              example: loc_f19b7e4013b04842b6af51129d8081c2
+            attributes:
+              type: object
         locationName:
           type: string
-          example: loc_f19b7e4013b04842b6af51129d8081c2
+          nullable: true
         site:
           type: object
           nullable: true

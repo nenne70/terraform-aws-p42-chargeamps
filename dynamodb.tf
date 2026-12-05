@@ -63,7 +63,7 @@ resource "aws_dynamodb_table" "chargeamps_accounts" {
   name         = "ChargeAmpsAccounts"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"   # location id, loc_…
-  range_key    = "kind" # ACCOUNT | TOKENS
+  range_key    = "kind" # ACCOUNT | CREDENTIALS | TOKENS | APIKEY
 
   attribute {
     name = "id"
@@ -80,7 +80,7 @@ resource "aws_dynamodb_table" "chargeamps_accounts" {
     type = "S"
   }
 
-  # Sparse: only the ACCOUNT items have "entity", so listing the logins never reads a token.
+  # Sparse: only the ACCOUNT items have "entity", so listing the logins never reads a secret.
   global_secondary_index {
     name            = "AccountIndex"
     hash_key        = "entity"
@@ -94,5 +94,5 @@ resource "aws_dynamodb_table" "chargeamps_accounts" {
 
   deletion_protection_enabled = true
 
-  tags = merge(local.tags, { Description = "Charge Amps logins: registry, and KMS-encrypted tokens." })
+  tags = merge(local.tags, { Description = "Charge Amps logins: registry and KMS-encrypted secrets." })
 }
