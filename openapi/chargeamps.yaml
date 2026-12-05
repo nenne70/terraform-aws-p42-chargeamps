@@ -14,9 +14,17 @@ externalDocs:
 servers:
 - url: "${api_url}"
 tags:
-- name: management
+- name: config-mgmt
   description: |
-    Endpoints for configuring/inspecting the Charge Amps integration (ChargeAmpsMgmt).
+    The configuration of the Charge Amps integration (ChargeAmpsMgmt).
+    Requires IAM authentication
+- name: accounts-mgmt
+  description: |
+    The Charge Amps logins and their secrets, one per location id (ChargeAmpsMgmt).
+    Requires IAM authentication
+- name: location-mgmt
+  description: |
+    What a location's login does: settings, charge points, sessions and RFID tags (ChargeAmpsMgmt).
     Requires IAM authentication
 - name: locations
   description: |
@@ -30,7 +38,7 @@ paths:
   /management/config:
     get:
       tags:
-      - management
+      - config-mgmt
       summary: Get Charge Amps integration config status
       description: |
         Confirms the SSM parameters (including the API key) are readable and lists the registered locations, without returning any secret value.
@@ -61,7 +69,7 @@ paths:
   /management/accounts:
     get:
       tags:
-      - management
+      - accounts-mgmt
       summary: List the logins
       description: One page of logins with their settings and poll state, without secrets.
       operationId: listAccounts
@@ -100,7 +108,7 @@ paths:
   /management/accounts/{locationid}:
     get:
       tags:
-      - management
+      - accounts-mgmt
       summary: Get one login
       description: Settings and poll state, without secrets.
       operationId: getAccount
@@ -127,7 +135,7 @@ paths:
           description: No such login
     delete:
       tags:
-      - management
+      - accounts-mgmt
       summary: Remove a login
       description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain.
       operationId: deleteAccount
@@ -151,7 +159,7 @@ paths:
   /management/locations/{locationid}/settings:
     put:
       tags:
-      - management
+      - location-mgmt
       summary: Change a login's settings
       description: Members left out are not changed. A new retention applies to data written afterwards. historyDays cannot exceed retentionDays.
       operationId: putAccountSettings
@@ -185,7 +193,7 @@ paths:
   /management/accounts/{locationid}/credentials:
     put:
       tags:
-      - management
+      - accounts-mgmt
       summary: Set a location's Charge Amps login (email + password)
       description: |
         Stores the email and password of the Charge Amps account that owns the location's chargers. Used to log in when there are no tokens or they cannot be refreshed. Adding the first secret for a location makes the scheduled poll include it.
@@ -225,7 +233,7 @@ paths:
   /management/accounts/{locationid}/tokens:
     put:
       tags:
-      - management
+      - accounts-mgmt
       summary: Set a location's Charge Amps token and refresh token
       description: |
         Stores a Charge Amps token and refresh token for the location, replacing any stored ones. The Lambda refreshes them itself when Charge Amps rejects the token.
@@ -265,7 +273,7 @@ paths:
   /management/accounts/{locationid}/apikey:
     put:
       tags:
-      - management
+      - accounts-mgmt
       summary: Set a login's own API key
       description: Used when chargeamps_api_key_mode is per_login. Stored KMS-encrypted, never returned or logged.
       operationId: putLocationApiKey
@@ -304,7 +312,7 @@ paths:
   /management/locations/{locationid}/chargepoints:
     get:
       tags:
-      - management
+      - location-mgmt
       summary: List the charge points of the login's Charge Amps organisation (live, not stored)
       description: |
         Asks Charge Amps now (GET organisations/{organisationId}/chargepoints) for every charge point of the organisation
@@ -357,7 +365,7 @@ paths:
   /management/locations/{locationid}/chargepoints/refresh:
     post:
       tags:
-      - management
+      - location-mgmt
       summary: Refresh a location's charge points from Charge Amps
       description: |
         Reads the charge points owned by the location's Charge Amps account (GET chargepoints/owned),
@@ -391,7 +399,7 @@ paths:
   /management/locations/{locationid}/rfids:
     get:
       tags:
-      - management
+      - location-mgmt
       summary: RFID tags of the location's organisation
       operationId: listRfids
       x-amazon-apigateway-integration:
@@ -443,7 +451,7 @@ paths:
           description: API key not valid
     post:
       tags:
-      - management
+      - location-mgmt
       summary: Create an RFID tag
       operationId: createRfid
       x-amazon-apigateway-integration:
@@ -500,7 +508,7 @@ paths:
   /management/locations/{locationid}/rfids/{rfid}:
     get:
       tags:
-      - management
+      - location-mgmt
       summary: One RFID tag
       operationId: getRfid
       x-amazon-apigateway-integration:
@@ -557,7 +565,7 @@ paths:
   /management/locations/{locationid}/rfids/{rfid}/revoke:
     put:
       tags:
-      - management
+      - location-mgmt
       summary: Revoke an RFID tag
       operationId: revokeRfid
       x-amazon-apigateway-integration:
@@ -594,7 +602,7 @@ paths:
   /management/chargepoints/{chargepointid}/sessions:
     patch:
       tags:
-      - management
+      - location-mgmt
       summary: Fetch and store a whole calendar month of sessions for a charge point
       description: |
         Fetches the sessions starting in the calendar month (UTC) from Charge Amps and stores them.
