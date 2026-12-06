@@ -19,6 +19,13 @@ locals {
       "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"]
       Resource = local.table_arns
     }]
+    # Only the management function: the purge of a location's data (DELETE /management/accounts/{locationid}?purge=true). It queries the keys
+    # with data_write, then deletes them in batches (BatchWriteItem, which data_write allows).
+    data_delete = [{
+      Effect   = "Allow"
+      Action   = ["dynamodb:DeleteItem"]
+      Resource = local.table_arns
+    }]
     data_read = [{
       Effect   = "Allow"
       Action   = ["dynamodb:BatchGetItem", "dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:Query"]
@@ -98,7 +105,7 @@ locals {
   }
 
   role_policies = {
-    mgmt = ["data_write", "accounts_list", "accounts_use", "accounts_delete", "config_read",
+    mgmt = ["data_write", "data_delete", "accounts_list", "accounts_use", "accounts_delete", "config_read",
     "kms", "events_put"]
     dispatcher     = ["accounts_list"]
     poll_worker    = ["data_write", "accounts_use", "config_read", "kms", "events_put", "history_send", "poll_consume"]

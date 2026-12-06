@@ -6,7 +6,7 @@ Infrastructure for the multitenant Charge Amps piece (`lambda-cs-p42-chargeamps`
 
 - Lambdas: `ChargeAmpsMgmt`, `ChargeAmpsDispatcher`, `ChargeAmpsPollWorker`, `ChargeAmpsHistoryWorker`
   (the last three from one `ChargeAmp42Worker` package), `ChargeAmpsEventHandler`, `ChargeAmpsApi`.
-- EventBridge Scheduler (dispatcher) and a PAL bus rule (`PlaceOfUseCreated`).
+- EventBridge Scheduler (dispatcher) and a PAL bus rule (`PlaceOfUseCreated`, `PlaceOfUseUpdated`, `LocationCreated`, `LocationUpdated`).
 - SQS queues `ChargeAmpsPoll` and `ChargeAmpsHistory`, each with a dead-letter queue.
 - DynamoDB `ChargeAmps` (data) and `ChargeAmpsAccounts` (logins, KMS-encrypted tokens).
 - KMS key `alias/pal-chargeamps-credentials`. No Secrets Manager.
@@ -75,3 +75,5 @@ This is an estimate and has not been load tested.
 - No CloudWatch alarms are created. Watch the two dead-letter queues and the Lambda errors.
 - Credential parameters are created by the API, not by Terraform. `terraform destroy` leaves them behind.
 - `ChargeAmpsAccounts` has deletion protection.
+- The management Lambda may delete single items (`dynamodb:DeleteItem`, policy `data_delete` in `iam.tf`) and batches of them, used by `DELETE /management/accounts/{locationid}?purge=true`.
+- `/pal/chargeamps/base-url` must be an absolute https URL without user name or password.

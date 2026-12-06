@@ -7,7 +7,7 @@ info:
     and status changes. See README.md in lambda-cs-p42-chargeamps. All times are UTC. The
     Charge Amps callbacks (web hooks) are deliberately not used, see that README.
   termsOfService: http://swagger.io/terms/
-  version: 0.1.0
+  version: 0.2.0
 externalDocs:
   description: Charge Amps External REST API v5
   url: https://eapi.charge.space/swagger
@@ -137,7 +137,7 @@ paths:
       tags:
       - accounts-mgmt
       summary: Remove a login
-      description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain.
+      description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling - in one transaction. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain, unless purge=true: then all data stored for the location is deleted as well, after the login. A purge that does not finish, for instance on a time-out, is repeated. It also cleans up after a login that was deleted without purge. The data lake is not affected.
       operationId: deleteAccount
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"
@@ -149,13 +149,14 @@ paths:
       - sigv4: []
       parameters:
       - $ref: '#/components/parameters/LocationId'
+      - $ref: '#/components/parameters/Purge'
       responses:
         204:
           description: Removed
         400:
-          description: Invalid locationid
+          description: Invalid locationid or purge
         404:
-          description: No such login
+          description: No such login, and with purge=true no stored data either
   /management/locations/{locationid}/settings:
     put:
       tags:
@@ -872,7 +873,15 @@ components:
       required: true
       schema:
         type: string
-        pattern: '^[A-Za-z0-9_-]{1,128}$'
+        pattern: '^loc_[A-Za-z0-9_-]{1,124}$'
+    Purge:
+      name: purge
+      in: query
+      description: true - also delete all data stored for the location (charge points, latest states, sessions, meter readings, status changes and the location name). It cannot be undone. Default false.
+      required: false
+      schema:
+        type: boolean
+        default: false
     ChargePointId:
       name: chargepointid
       in: path
