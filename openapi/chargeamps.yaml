@@ -137,7 +137,7 @@ paths:
       tags:
       - accounts-mgmt
       summary: Remove a login
-      description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling - in one transaction. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain, unless purge=true: then all data stored for the location is deleted as well, after the login. A purge that does not finish, for instance on a time-out, is repeated. It also cleans up after a login that was deleted without purge. The data lake is not affected.
+      description: Removes the Charge Amps login of the location - its credentials, tokens, API key and polling - in one transaction. The PAL location itself is not affected. Collected data expires by its retention, but charge point, latest state and location name items have no expiry and remain, unless purge=true, which deletes all data stored for the location as well, after the login. A purge that does not finish, for instance on a time-out, is repeated. It also cleans up after a login that was deleted without purge. The data lake is not affected.
       operationId: deleteAccount
       x-amazon-apigateway-integration:
         payloadFormatVersion: "2.0"

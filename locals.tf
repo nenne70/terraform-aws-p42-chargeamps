@@ -13,10 +13,10 @@ locals {
 
   module_version = "v0.1.11"
   lambda_versions = {
-    chargeamps_mgmt          = "v0.1.6"
-    chargeamps_worker        = "v0.1.4"
-    chargeamps_event_handler = "v0.1.5"
-    chargeamps_api           = "v0.1.7"
+    chargeamps_mgmt          = "v0.1.5"
+    chargeamps_worker        = "v0.1.3"
+    chargeamps_event_handler = "v0.1.4"
+    chargeamps_api           = "v0.1.6"
   }
 
   poll_worker_timeout    = 120
